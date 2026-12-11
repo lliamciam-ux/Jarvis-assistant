@@ -4,68 +4,37 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JARVIS AI</title>
+<title>J.A.R.V.I.S. AI</title>
 <style>
-body {
-  margin:0;
-  padding:25px 15px;
-  min-height:100vh;
-  box-sizing:border-box;
-  text-align:center;
-  font-family:Arial,sans-serif;
-  color:#c8f4ff;
-  background:radial-gradient(circle,#123b55,#020811 75%);
+*{box-sizing:border-box}
+body{
+margin:0;padding:25px 15px;min-height:100vh;
+text-align:center;font-family:Arial,sans-serif;
+color:#c8f4ff;
+background:radial-gradient(circle,#123b55,#020811 75%);
 }
-h1 {
-  color:#65dcff;
-  letter-spacing:9px;
-  text-shadow:0 0 20px #00aeff;
-  font-weight:300;
+h1{color:#65dcff;letter-spacing:9px;
+text-shadow:0 0 20px #00aeff;font-weight:300}
+.reactor{
+width:190px;height:190px;margin:35px auto;
+border:5px solid #55dfff;border-radius:50%;
+display:grid;place-items:center;
+box-shadow:0 0 30px #00bfff,inset 0 0 30px #00aaff;
+animation:glow 3s infinite;
 }
-.reactor {
-  width:190px;
-  height:190px;
-  margin:35px auto;
-  border:5px solid #55dfff;
-  border-radius:50%;
-  display:grid;
-  place-items:center;
-  box-shadow:0 0 30px #00bfff,inset 0 0 30px #00aaff;
-  animation:glow 3s infinite;
+.core{width:65px;height:65px;border-radius:50%;
+background:#c8faff;box-shadow:0 0 35px #00cfff}
+@keyframes glow{50%{box-shadow:0 0 60px #00cfff,inset 0 0 40px #00aaff}}
+#answer{min-height:65px;font-size:18px;line-height:1.5;margin:25px auto}
+button{
+background:#073c59;color:#c8f4ff;border:1px solid #55dfff;
+padding:14px 18px;margin:7px;border-radius:7px;font-size:14px;
 }
-.core {
-  width:65px;
-  height:65px;
-  border-radius:50%;
-  background:#c8faff;
-  box-shadow:0 0 35px #00cfff;
+input{
+width:min(65%,420px);padding:14px;background:#061522;
+border:1px solid #55dfff;color:white;border-radius:6px;
 }
-@keyframes glow {
-  50% {box-shadow:0 0 60px #00cfff,inset 0 0 40px #00aaff}
-}
-#answer {
-  min-height:65px;
-  font-size:18px;
-  line-height:1.5;
-  margin:25px auto;
-}
-button {
-  background:#073c59;
-  color:#c8f4ff;
-  border:1px solid #55dfff;
-  padding:14px 18px;
-  margin:7px;
-  border-radius:7px;
-  font-size:14px;
-}
-input {
-  width:65%;
-  padding:14px;
-  background:#061522;
-  border:1px solid #55dfff;
-  color:white;
-  border-radius:6px;
-}
+#voiceStatus{color:#83cfe8;font-size:13px}
 </style>
 </head>
 <body>
@@ -77,81 +46,142 @@ input {
 
 <p id="status">SYSTEMS ONLINE</p>
 <div id="answer">
-Good morning, sir. All systems are online. How may I assist?
+Good morning, sir. All systems are online.
+How may I assist?
 </div>
+<p id="voiceStatus">Loading British voice...</p>
 
 <button onclick="listen()">🎙 TALK TO JARVIS</button>
 <button onclick="speak()">🔊 REPEAT</button>
-
 <br><br>
 
 <input id="question" placeholder="Type a command...">
 <button onclick="respond()">SEND</button>
 
 <script>
-let last = "Good morning, sir. All systems are online.";
+let last="Good morning, sir. All systems are online. How may I assist?";
+let selectedVoice=null;
 
-function say(text) {
-  last = text;
-  document.getElementById("answer").textContent = text;
-  document.getElementById("status").textContent = "JARVIS RESPONDING";
+function chooseVoice(){
+const voices=speechSynthesis.getVoices();
+const british=voices.filter(v=>/^en-GB/i.test(v.lang));
 
-  if ("speechSynthesis" in window) {
-    speechSynthesis.cancel();
-    let voice = new SpeechSynthesisUtterance(text);
-    voice.lang = "en-GB";
-    voice.pitch = 0.85;
-    voice.rate = 0.95;
-    speechSynthesis.speak(voice);
-  }
+const preferred=["Daniel","George","Ryan","Arthur","Oliver"];
+
+selectedVoice=
+british.find(v=>preferred.some(n=>v.name.toLowerCase().includes(n.toLowerCase())))
+||british.find(v=>/male/i.test(v.name))
+||british[0]
+||voices.find(v=>/^en/i.test(v.lang))
+||null;
+
+document.getElementById("voiceStatus").textContent=
+selectedVoice?"Voice: "+selectedVoice.name+" ("+selectedVoice.lang+")":"Using default voice";
 }
 
-function respond() {
-  let q = document.getElementById("question").value.toLowerCase();
-
-  if (q.includes("hello")) {
-    say("Hello, sir. JARVIS is online.");
-  } else if (q.includes("who are you")) {
-    say("I am JARVIS, your personal assistant.");
-  } else if (q.includes("joke")) {
-    say("Why was the computer cold? It left its Windows open, sir.");
-  } else if (q.includes("thank")) {
-    say("You are welcome, sir.");
-  } else {
-    say("I heard your command, sir. My live AI connection is not installed yet.");
-  }
-
-  document.getElementById("question").value = "";
+if("speechSynthesis" in window){
+chooseVoice();
+speechSynthesis.onvoiceschanged=chooseVoice;
 }
 
-function listen() {
-  const Speech = window.SpeechRecognition ||
-                 window.webkitSpeechRecognition;
+function say(text){
+last=text;
+document.getElementById("answer").textContent=text;
+document.getElementById("status").textContent="JARVIS RESPONDING";
 
-  if (!Speech) {
-    say("Voice recognition is not supported in this browser, sir.");
-    return;
-  }
+if(!("speechSynthesis" in window))return;
 
-  let r = new Speech();
-  r.lang = "en-GB";
+if(!selectedVoice)chooseVoice();
 
-  r.onresult = function(e) {
-    document.getElementById("question").value =
-      e.results[0][0].transcript;
-    respond();
-  };
+speechSynthesis.cancel();
 
-  r.onerror = function() {
-    say("I could not hear you clearly, sir.");
-  };
+const voice=new SpeechSynthesisUtterance(text);
 
-  r.start();
+if(selectedVoice){
+voice.voice=selectedVoice;
+voice.lang=selectedVoice.lang;
+}else{
+voice.lang="en-GB";
 }
 
-function speak() {
-  say(last);
+voice.pitch=0.82;
+voice.rate=0.90;
+voice.volume=1;
+
+voice.onend=()=>{
+document.getElementById("status").textContent="SYSTEMS ONLINE";
+};
+
+speechSynthesis.speak(voice);
 }
+
+function respond(){
+const input=document.getElementById("question");
+const q=input.value.trim().toLowerCase();
+
+if(!q)return;
+
+if(q.includes("hello")||q.includes("hi jarvis")){
+say("Good day, sir. JARVIS is at your service.");
+}
+else if(q.includes("who are you")){
+say("I am JARVIS, your personal assistant. All systems are operational.");
+}
+else if(q.includes("time")){
+say("The current time is "+new Date().toLocaleTimeString("en-GB")+", sir.");
+}
+else if(q.includes("date")){
+say("Today is "+new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+", sir.");
+}
+else if(q.includes("joke")){
+say("Why was the computer cold? It left its Windows open, sir.");
+}
+else if(q.includes("thank")){
+say("You are most welcome, sir.");
+}
+else if(q.includes("status")||q.includes("systems")){
+say("All local systems are online and functioning normally, sir.");
+}
+else{
+say("I have received your command, sir. A live AI service has not yet been connected.");
+}
+
+input.value="";
+}
+
+function listen(){
+const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+
+if(!Speech){
+say("Voice recognition is not supported in this browser, sir.");
+return;
+}
+
+const recognition=new Speech();
+recognition.lang="en-GB";
+recognition.interimResults=false;
+
+document.getElementById("status").textContent="LISTENING";
+
+recognition.onresult=e=>{
+document.getElementById("question").value=e.results[0][0].transcript;
+respond();
+};
+
+recognition.onerror=()=>{
+say("I could not hear you clearly, sir. Please try again.");
+};
+
+recognition.start();
+}
+
+function speak(){
+say(last);
+}
+
+document.getElementById("question").addEventListener("keydown",e=>{
+if(e.key==="Enter")respond();
+});
 </script>
 
 </body>
